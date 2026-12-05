@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cronograma de residência</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f7f9; --s:#fff; --t:#1c1f24; --m:#6b7280; --l:#e5e7eb; --a:#2563eb; --ok:#16a34a; --bad:#dc2626; box-sizing:border-box; padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg:#111418; --s:#1b2027; --t:#e8eaed; --m:#9aa3ae; --l:#2a3038; --a:#60a5fa; --ok:#4ade80; --bad:#f87171; } }
+  :root[data-theme="dark"] { color-scheme: dark; --bg:#111418; --s:#1b2027; --t:#e8eaed; --m:#9aa3ae; --l:#2a3038; --a:#60a5fa; --ok:#4ade80; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--t); font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.4; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 6px 0 12px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  .card { background:var(--s); border:1px solid var(--l); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; }
+  .tabs button, select { font:inherit; color:var(--t); background:var(--s); border:1px solid var(--l); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  .tabs button.on { background:var(--a); color:#fff; border-color:var(--a); }
+  .muted { color:var(--m); font-size:.85rem; }
+  .item { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--l); }
+  .item:last-child { border-bottom:none; }
+  .item .txt { flex:1; }
+  .tag { font-size:.72rem; border:1px solid var(--l); border-radius:999px; padding:1px 7px; color:var(--m); white-space:nowrap; }
+  .tag.late { color:var(--bad); border-color:var(--bad); }
+  .wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; min-width:720px; }
+  th, td { border-bottom:1px solid var(--l); padding:7px 6px; text-align:left; vertical-align:middle; }
+  th { color:var(--m); font-weight:600; }
+  td.c, th.c { text-align:center; }
+  td small { display:block; color:var(--m); font-size:.72rem; }
+  input[type=checkbox] { width:18px; height:18px; cursor:pointer; }
+  input[type=checkbox]:disabled { opacity:.35; cursor:not-allowed; }
+  .bar { height:8px; background:var(--l); border-radius:999px; overflow:hidden; margin:8px 0 4px; }
+  .bar > div { height:100%; background:var(--ok); width:0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .hidden { display:none; }
+  body { background: linear-gradient(135deg,#eef2ff,#f6f7f9 55%,#ecfeff); min-height:100vh; }
+  @media (prefers-color-scheme: dark) { body { background: linear-gradient(135deg,#131826,#111418 55%,#10202a); } }
+  h1 { background: linear-gradient(90deg,var(--a),#7c3aed); -webkit-background-clip:text; background-clip:text; color:transparent; font-size:1.6rem; }
+  .card { box-shadow: 0 6px 18px rgba(37,99,235,.08); border-top: 4px solid var(--a); }
+  .card h2 { color: var(--t); }
+  .tabs button { border-radius:999px; }
+  .item:hover { background: rgba(37,99,235,.05); }
+  .bar > div { background: linear-gradient(90deg,#16a34a,#4ade80); }
+  button { font:inherit; border-radius:8px; padding:7px 12px; border:1px solid var(--a); background:var(--a); color:#fff; cursor:pointer; }
+  button:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+<div id="login" style="max-width:360px;margin:60px auto;padding:0 16px">
+  <div class="card">
+    <h2>🔐 Entrar</h2>
+    <input id="l-email" type="email" placeholder="E-mail" style="width:100%;margin-bottom:8px;font:inherit;padding:8px">
+    <input id="l-senha" type="password" placeholder="Senha" style="width:100%;margin-bottom:8px;font:inherit;padding:8px">
+    <button id="l-entrar">Entrar</button>
+    <button id="l-criar">Criar conta</button>
+    <div class="muted" id="l-msg" style="margin-top:8px"></div>
+  </div>
+</div>
+<main class="hidden">
+  <button id="sair" style="float:right">Sair</button>
+  <h1>🩺 Cronograma de residência</h1>
+  <div class="tabs">
+    <button class="on" data-v="hoje">Hoje</button>
+    <button data-v="planilha">Planilha completa</button>
+    <button data-v="extras">Extras e questões</button>
+    <button data-v="evolucao">Evolução</button>
+    <button data-v="simulados">Simulados</button>
+  </div>
+
+  <div id="v-hoje">
+    <div class="card">
+      <h2 id="titulo-dia"></h2>
+      <div class="muted" id="sub-dia"></div>
+      <div id="revisoes"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Bloco da semana</h2>
+        <select id="sel-home"></select>
+      </div>
+      <div id="semana-home"></div>
+      <div class="bar"><div id="bar-home"></div></div>
+      <div class="muted" id="resumo-home"></div>
+    </div>
+  </div>
+
+  <div id="v-planilha" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <select id="sel-plan"></select>
+        <span class="muted">Marque o visto para programar as revisões em 15, 40, 70 e 120 dias.</span>
+      </div>
+      <div class="wrap">
+        <table>
+          <thead><tr>
+            <th>Semana</th><th>Conteúdo</th>
+            <th class="c">Visto</th><th class="c">Exercícios</th>
+            <th class="c">R15</th><th class="c">R40</th><th class="c">R70</th><th class="c">R120</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div id="v-extras" class="hidden">
+    <div class="card">
+      <h2>Temas extras</h2>
+      <div class="row">
+        <input type="text" id="ex-txt" placeholder="Tema extra (ex.: Ginecologia: sangramento)" style="flex:1;min-width:200px;font:inherit;padding:7px 10px;border:1px solid var(--l);border-radius:8px;background:var(--s);color:var(--t)">
+        <select id="ex-sem"></select>
+        <input type="date" id="ex-data" title="Data (usada na Semana extra)">
+        <button id="ex-add">Adicionar</button>
+      </div>
+      <div class="muted" style="margin-top:6px">O tema entra na semana escolhida, com as mesmas marcações e revisões.</div>
+      <div id="ex-lista" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>🖼️ Imagem de fundo</h2>
+      <div class="row">
+        <input type="file" id="img-file" accept="image/*">
+        <button id="img-rm">Remover imagem</button>
+      </div>
+      <div class="muted" style="margin-top:6px">A imagem fica salva neste aparelho e aparece suavizada atrás da página.</div>
+    </div>
+    <div class="card">
+      <h2>Exercícios e acertos</h2>
+      <div class="row">
+        <input type="date" id="q-data">
+        <input type="number" id="q-qtd" min="0" placeholder="Feitas" style="width:100px">
+        <input type="number" id="q-ac" min="0" placeholder="Acertos" style="width:100px">
+        <button id="q-add">Registrar</button>
+      </div>
+      <div class="row" style="margin-top:12px;gap:22px">
+        <div><b id="q-tot">0</b> <span class="muted">feitas</span></div>
+        <div><b id="q-ac-tot">0</b> <span class="muted">acertos</span></div>
+        <div><b id="q-pct">0%</b> <span class="muted">de acerto</span></div>
+      </div>
+      <div id="q-lista" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div id="v-simulados" class="hidden">
+    <div class="card">
+      <h2>🧪 Simulados</h2>
+      <div class="row">
+        <input type="date" id="s-data">
+        <select id="s-prova" style="font:inherit;padding:7px 10px;border:1px solid var(--l);border-radius:8px;background:var(--s);color:var(--t);min-width:160px"><option value="ENARE">ENARE</option><option value="SUS SP">SUS SP</option><option value="PSU MG">PSU MG</option><option value="USP RP">USP RP</option><option value="MEDCOF">MEDCOF</option><option value="OUTRAS PROVAS">OUTRAS PROVAS</option></select>
+        <input type="text" id="s-outra" placeholder="Nome da prova" style="display:none;font:inherit;padding:7px 10px;border:1px solid var(--l);border-radius:8px;background:var(--s);color:var(--t);min-width:140px">
+        <input type="number" id="s-qtd" min="0" placeholder="Questões" style="width:100px">
+        <input type="number" id="s-ac" min="0" placeholder="Acertos" style="width:100px">
+        <button id="s-add">Registrar</button>
+      </div>
+      <div class="row" style="margin-top:12px;gap:22px">
+        <div><b id="s-n">0</b> <span class="muted">simulados</span></div>
+        <div><b id="s-pct">0%</b> <span class="muted">de acerto médio</span></div>
+      </div>
+      <div id="s-lista" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div id="v-evolucao" class="hidden">
+    <div class="card">
+      <h2>Evolução dos estudos</h2>
+      <canvas id="grafico" height="260"></canvas>
+      <div class="muted" id="grafico-msg" style="margin-top:8px"></div>
+      <h2 style="margin-top:22px">🎯 Acertos por prova</h2>
+      <canvas id="grafico-provas" height="260"></canvas>
+      <div class="muted" id="grafico-provas-msg" style="margin-top:8px"></div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  var KEY = "cronograma-residencia-v2";
+  var INICIO = new Date(2027, 0, 4);
+  var INTERVALOS = [15, 40, 70, 120];
+
+  // Uma semana por bloco do cronograma MedCof (blocos 1 a 24). Temas bônus fora.
+  var BLOCOS = [
+    ["Bloco 1 · Hematologia, obstetrícia, preventiva e trauma", "Avaliação Global do Hemograma; Anemias Hipoproliferativas I; Anemias Hipoproliferativas II; Modificações do Organismo Materno; Assistência ao Pré-Natal; Ultrassonografia em Obstetrícia; Aleitamento Materno; Alimentação Infantil; Desenvolvimento Infantil; Alterações do Neurodesenvolvimento (TEA e TDAH); Boas-vindas à Preventiva; Níveis de Prevenção; Indicadores de Saúde; Introdução ao Extensivo; Introdução ao Trauma; Trauma: Vias Aéreas; Choque e Ressuscitação Hemostática"],
+    ["Bloco 2 · Neurologia, nefro e trauma", "Neurovascular I: AIT e AVCi; Neurovascular II: HSA e AVCh; Anatomia Pélvica Feminina; Embriologia do Sistema Genital Feminino; Malformações Müllerianas; Febre sem Sinais Localizatórios; Nefrologia Pediátrica; DRC e Lesão Renal Aguda; Miscelânea em Nefropediatria; Testes Diagnósticos; Assistência ao Pré-Natal na APS; Trauma: medidas auxiliares e FAST; Trauma de Tórax"],
+    ["Bloco 3 · Infecções, gineco e trauma abdominal", "Sífilis; Dispepsia e DRGE; Úlcera péptica, H. pylori e gastrite atrófica; Corrimentos Vaginais; Doença Inflamatória Pélvica Aguda; Úlceras Genitais; Alergia Alimentar, Refluxo e Constipação; Diarreia Crônica e Doenças Funcionais; Violência contra a Criança e o Adolescente; Determinação Social do Processo Saúde-Doença; Trauma Abdominal; Trauma Urológico"],
+    ["Bloco 4 · Reumato, obstetrícia e trauma", "Introdução às Artrites e Artrite Reumatoide; Espondiloartrites; Artrites Microcristalinas; Osteoartrite; Fibromialgia; Assistência ao Parto; Sofrimento Fetal Agudo; Crescimento e Baixa Estatura; Obesidade e Síndrome Metabólica (peds); Puberdade; Desnutrição e Vitaminas; Redes de Atenção à Saúde; Atenção Primária à Saúde; Trauma de Pelve; Trauma Cranioencefálico; Trauma Raquimedular; Trauma Musculoesquelético; Trauma de Pescoço"],
+    ["Bloco 5 · Cardio, gineco e queimaduras", "Dor Torácica Coronariana; Dor Torácica Não Coronariana; Fisiologia Menstrual; Amenorreia Primária; Esteroidogênese; Politrauma e Afogamento; Queimaduras (peds); TCE e Hipertensão Intracraniana; Escroto Agudo; Priapismo; Diarreia Aguda; Classificação dos Estudos Epidemiológicos; Associação x Causalidade; Rastreamentos; Trauma: Encerramento; Queimaduras (cirurgia)"],
+    ["Bloco 6 · Distúrbios e pneumologia", "Gasometria Arterial; Distúrbios do Sódio; Distúrbios do Potássio; Reações Alérgicas; Amenorreia Secundária; Hiperprolactinemia; Síndrome dos Ovários Policísticos; IVAS; Autoinflamatórias; Pneumonias (peds); Bronquiolite e Coqueluche; COVID; Estudos Transversais; Estudos Longitudinais; Abdome Agudo: Introdução; Apendicite Aguda; Cicatrização e Lesões por Pressão"],
+    ["Bloco 7 · Antibióticos, oncologia e obstetrícia", "Antibióticos; Anemias Hemolíticas; Oncologia: emergências e cuidados paliativos; Infecções e Gravidez; Rotura Prematura de Membranas Ovulares; Violência Sexual; Interrupção Legal da Gestação; Reanimação Neonatal; Infecções Congênitas; Icterícia e Colestase Neonatal; História e Princípios do SUS; Urgências da Vesícula Biliar; Câncer de Esôfago"],
+    ["Bloco 8 · Geriatria, hepatologia e gestação", "Cefaleias; Avaliação Geriátrica Ampla; Grandes Síndromes Geriátricas; Avaliação de Enzimas Hepáticas, DHEM e Hepatite Alcoólica; Abortamento; Gestação Ectópica; Doença Trofoblástica Gestacional; Dermatite Atópica e Lesões Benignas do RN; Dermatoses e Infecções de Partes Moles; Legislação do SUS I; Pancreatite Aguda; Diverticulite Aguda; Abscesso Hepático; Disfagia e Acalasia"],
+    ["Bloco 9 · Hematologia, hepatologia e cirurgia", "Coagulação e Hemostasia; Hemoterapia; Cirrose Hepática I; Cirrose Hepática II; Pneumonia Adquirida na Comunidade; Derrame Pleural; Placenta Prévia; Descolamento Prematuro de Placenta; Outros Sangramentos da Segunda Metade da Gestação; Anemia Falciforme; Anemia Ferropriva e Talassemia; Hemostasia e Distúrbios Hemorrágicos (peds); Genética; Legislação do SUS II; Tabagismo; Abdome Agudo Obstrutivo; Abdome Agudo Perfurativo, Vascular e Hemorrágico; Câncer de Estômago"],
+    ["Bloco 10 · Cardiologia, pneumo e hérnias", "HAS: ambulatorial e emergências; Insuficiência Cardíaca; Asma; DPOC; BLS e ACLS; Síndromes Hipertensivas na Gestação; Sangramento Uterino Anormal; PALS; Cardiopatias Congênitas; HAS (peds); Miocardite, Síncope e IC (peds); Legislação do SUS III; RAPS; Anatomia da Parede Abdominal e Hérnia Inguinal; Hernioplastia Inguinal; Enxertos e Retalhos; Medidas de Associação"],
+    ["Bloco 11 · Diabetes, infecções e hérnias", "Diabetes: classificação, diagnóstico e meta; Diabetes: tratamento; Emergências Hiperglicêmicas; Diabetes na Gestação; Infertilidade; Endometriose; Arboviroses; Doenças Exantemáticas; Cetoacidose Diabética (peds); Financiamento do SUS; Ética em Pesquisa Clínica; Síndrome Compartimental Intra-Abdominal; Hérnias Incisionais; Outras Hérnias; Urgências Endoscópicas; Ensaios Clínicos"],
+    ["Bloco 12 · Metabolismo, uroginecologia e evidências", "Cirurgia Bariátrica; Síndrome Metabólica e Obesidade; Dislipidemias; Propedêutica em Uroginecologia; Incontinência Urinária; Prolapso Genital; Triagens Neonatais; Distúrbios Metabólicos Neonatais; Peçonhentos, Raiva e Tétano; Ingestão e Aspiração de Corpo Estranho e BRUE; Preventiva: a Jornada Continua; Significância Estatística; Revisão Sistemática e Metanálise; Medicina Baseada em Evidências; Pré-Operatório; Uro-Oncologia"],
+    ["Bloco 13 · Infecções, obstetrícia e cirurgia geral", "Vasculites; Tuberculose: clínica e diagnóstico; Tuberculose: tratamento; Avaliação de Vitalidade Fetal; Restrição de Crescimento Intrauterino; Cardiologia na APS; Sofrimento Fetal Crônico; Gemelaridade; Convulsão na Emergência e Convulsão Febril; Tuberculose (peds); Diabetes no SUS; Estratégia da Saúde da Família; REMIT e Pós-operatório; Perioperatório: complicações gerais; Hiperplasia Prostática Benigna; Cirurgia Geral: respiro e próximos passos"],
+    ["Bloco 14 · Neurologia, cardio e oncologia", "Meningites e Encefalites; Doenças Neuromusculares e Parkinson; Taquiarritmias; Bradiarritmias; Síncope; Doenças Valvares; Cardiopatias na Gravidez; Anticoncepção; Kawasaki, Vasculite por IgA e Febre Reumática; Artrite Idiopática Juvenil; Meningite e Encefalite (peds); Financiamento da APS; Síndrome Depressiva; Síndrome Maníaca; Câncer Colorretal e Síndromes Associadas; Doenças Orificiais e CEC de Canal Anal"],
+    ["Bloco 15 · Terapia intensiva, mastologia e infecções peds", "Via aérea, intubação e VNI; SDRA; Ventilação Mecânica; Infecções Nosocomiais; Choque; Drogas Vasoativas e Sedoanalgesia; Vacinação; Propedêutica Mamária; Principais Sintomas em Mastologia; Classificação das Lesões Benignas; Vacinação (peds); HIV (peds); Ortopedia Pediátrica; Osteomielite e Artrite Séptica; Ferramentas da APS/ESF; Síndrome Ansiosa; Nódulos Hepáticos Benignos; Ferimento Descolante"],
+    ["Bloco 16 · Gastro, endocrino e gineco", "Pediatria Geral; Injúria Renal; Diarreias Agudas e Colite Pseudomembranosa; Diarreias Crônicas; Doença Inflamatória Intestinal; Doenças Negligenciadas; Trabalho de Parto Prematuro; Colo Curto e Incompetência Istmocervical; Hiperplasia Adrenal Congênita; Hipotireoidismo; Diferenças no Desenvolvimento Sexual; Nutrologia em Pediatria; Telessaúde e Publicidade Médica; Método Clínico Centrado na Pessoa; Litíase Renal; Carcinoma Hepatocelular; Aneurisma de Aorta"],
+    ["Bloco 17 · Reumato, toxicologia e gestação", "Lúpus Eritematoso Sistêmico; Osteoporose; Esclerose Sistêmica; Doença de Sjögren; Miopatias Autoimunes Sistêmicas; Glomerulopatias; Intoxicações Exógenas; Hemorragia Pós-parto; Puerpério; Asma (peds); Fibrose Cística; Imunodeficiências para o Pediatra; Vigilância em Saúde; ReSOAP; Adenocarcinoma de Pâncreas e Tumores Periampulares"],
+    ["Bloco 18 · Infecções, endocrino e saúde da mulher", "HIV e Doenças Oportunistas; Fisiologia da Tireoide e Hipotireoidismo; Hipertireoidismo e Tireoidite; Epilepsia; Câncer de Colo de Útero: rastreamento; Câncer de Colo de Útero: diagnóstico e tratamento; Doenças da Vulva e da Vagina; Sepse Neonatal; Desconforto Respiratório Neonatal; Outras Doenças Neonatais; Nutrição do Pré-Termo; Processo Epidêmico; Abordagem Familiar e Comunitária; Síndrome de Fournier; Ortopedia; Trombose Venosa Profunda"],
+    ["Bloco 19 · Pneumo, endócrino e câncer de mama", "Tromboembolismo Pulmonar; Distúrbios do Sono; Doença Pulmonar Intersticial; Nódulo Pulmonar; Adrenal; Síndrome de Cushing; Disfagia, Esofagite Eosinofílica e Acalasias; Câncer de Mama: rastreamento; Câncer de Mama: fatores de risco e CDIS; Câncer de Mama: doença invasiva; Parasitoses Intestinais; Neoplasias Pediátricas; Acidente de Trabalho; Síndrome Psicótica"],
+    ["Bloco 20 · Nefro, gineco, peds e APS", "Psicofarmacologia; Isquemia de Membros Inferiores; Infecção do Trato Urinário; Distúrbios Hidroeletrolíticos (cálcio, fósforo e magnésio); Doença Renal Crônica; Síndrome Climatérica; Terapia Hormonal; Tumores Anexiais; Câncer de Ovário; ITU (peds); Sepse Pediátrica; Choque e Drogas Vasoativas (peds); Pneumoconioses; Tuberculose e Hanseníase na APS; Saúde Socioecológica; Pancreatite Crônica; Câncer de Pulmão; Sedoanalgesia e Sequência Rápida de Intubação; Cirurgia: resumão e encerramento"],
+    ["Bloco 21 · Geriatria, gestação e cirurgia", "Depressão e Delirium no Idoso; Insuficiência Cognitiva: Demências; Hiperplasia Endometrial; Câncer de Endométrio; Outras Intercorrências Clínicas na Gestação; Cirurgia Pediátrica no PS; Uropediatria e Hérnias; Malformações Congênitas; Declaração de Óbito, Atestados e Laudos; Atenção à Saúde de Populações Específicas; Videolaparoscopia; Diagnósticos Diferenciais das Massas Cervicais; Insuficiência Venosa Crônica"],
+    ["Bloco 22 · Infectologia, ética e dermatologia", "Doenças Virais e Pandêmicas; Arboviroses (clínica); Icterícias Febris e Febre Maculosa; Hepatites Virais; Técnicas de Reprodução Assistida; Cuidado à Saúde LGBTQIAPN+; Medicina do Adolescente; Ética em Pediatria; Ética Médica; Intoxicações, PAIRO e Burnout; Dermatologia na APS; CEC de Cabeça e Pescoço; Doenças Traqueais"],
+    ["Bloco 23 · Endócrino, psiquiatria e cabeça e pescoço", "Hiperaldosteronismo Primário; Feocromocitoma; Prolactinomas; Oncohematologia; Cirurgia Ginecológica: princípios e complicações; Transtornos Psiquiátricos na Gestação e Pós-parto; Emergências Psiquiátricas; Violências e Vulnerabilidade; Saúde Privada, Suplementar e Judicialização; Anomalias Congênitas em Cabeça e Pescoço"],
+    ["Bloco 24 · Medicina fetal e otorrino", "Medicina Fetal; Otites, Perda Auditiva, Rinossinusites e Epistaxe; Rinites e Afecções da Laringe e Faringe"]
+  ];
+
+  var SEMANAS = BLOCOS.map(function (b) {
+    return { titulo: b[0], temas: b[1].split("; ") };
+  });
+
+  var TODOS = [];
+  function buildTodos() {
+    TODOS.length = 0;
+    SEMANAS.forEach(function (s, i) {
+      var ini = iso(new Date(INICIO.getTime() + i * 7 * 86400000));
+      s.temas.forEach(function (t) { TODOS.push({ semana: i + 1, inicio: ini, texto: t, key: "s" + (i + 1) + "|" + t }); });
+    });
+    (estado.extras || []).forEach(function (x) {
+      var ini = x.semana === "extra" ? x.data : iso(new Date(INICIO.getTime() + (x.semana - 1) * 7 * 86400000));
+      TODOS.push({ semana: x.semana === "extra" ? 0 : x.semana, inicio: ini, texto: x.texto, key: "x" + x.id });
+    });
+    TODOS.sort(function (a, b) { return (a.semana || 99) - (b.semana || 99) || (a.inicio < b.inicio ? -1 : 1); });
+  }
+
+  var estado = { itens: {}, extras: [], questoes: [], simulados: [] };
+  function carregarLocal() { try { var r = localStorage.getItem(KEY); if (r) estado = JSON.parse(r); } catch (e) {} if (!estado.itens) estado.itens = {}; if (!estado.extras) estado.extras = []; if (!estado.questoes) estado.questoes = []; if (!estado.simulados) estado.simulados = []; }
+  var timerSalvar = null;
+  var sb = supabase.createClient("https://hevdpxndiuyvwoyqpggn.supabase.co", "sb_publishable_nj8Wh_AUYBmx9avKmTJrQg_isa2cElL");
+
+  async function carregar() {
+    var r = await sb.from("progresso").select("dados").maybeSingle();
+    if (r.data && r.data.dados && Object.keys(r.data.dados).length) estado = r.data.dados;
+    else estado = { itens: {}, extras: [], questoes: [], simulados: [] };
+    if (!estado.itens) estado.itens = {};
+    if (!estado.extras) estado.extras = [];
+    if (!estado.questoes) estado.questoes = [];
+    if (!estado.simulados) estado.simulados = [];
+  }
+
+  function salvar() {
+    clearTimeout(timerSalvar);
+    timerSalvar = setTimeout(async function () {
+      var u = await sb.auth.getUser();
+      if (!u.data.user) return;
+      await sb.from("progresso").upsert({
+        user_id: u.data.user.id,
+        dados: estado,
+        atualizado_em: new Date().toISOString()
+      });
+    }, 800);
+  }
+
+  function mostrarApp(logado) {
+    document.getElementById("login").classList.toggle("hidden", logado);
+    document.querySelector("main").classList.toggle("hidden", !logado);
+  }
+
+  async function iniciar() {
+    var s = await sb.auth.getSession();
+    if (!s.data.session) { mostrarApp(false); return; }
+    mostrarApp(true);
+    await carregar();
+    buildTodos();
+    preencherSelects();
+    rerender();
+  }
+
+  document.getElementById("l-entrar").addEventListener("click", async function () {
+    var r = await sb.auth.signInWithPassword({
+      email: document.getElementById("l-email").value,
+      password: document.getElementById("l-senha").value
+    });
+    if (r.error) { document.getElementById("l-msg").textContent = "Não entrou: " + r.error.message; return; }
+    iniciar();
+  });
+
+  document.getElementById("l-criar").addEventListener("click", async function () {
+    var r = await sb.auth.signUp({
+      email: document.getElementById("l-email").value,
+      password: document.getElementById("l-senha").value
+    });
+    document.getElementById("l-msg").textContent = r.error
+      ? "Não criou: " + r.error.message
+      : "Conta criada. Agora clique em Entrar.";
+  });
+
+  document.getElementById("sair").addEventListener("click", async function () {
+    await sb.auth.signOut();
+    location.reload();
+  });
+
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function parseIso(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDias(s, n) { var d = parseIso(s); d.setDate(d.getDate() + n); return iso(d); }
+  function fmt(s) { var p = s.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function hojeIso() { return iso(new Date()); }
+
+  function getItem(key) {
+    if (!estado.itens[key]) estado.itens[key] = { visto: false, vistoEm: null, ex: false, rev: { "15": false, "40": false, "70": false, "120": false } };
+    return estado.itens[key];
+  }
+  function marcarVisto(it, val) {
+    it.visto = val; it.vistoEm = val ? hojeIso() : null;
+    if (!val) for (var k in it.rev) it.rev[k] = false;
+    salvar();
+  }
+
+  function semanaAtual() {
+    var h = hojeIso();
+    for (var i = 0; i < SEMANAS.length; i++) {
+      var ini = iso(new Date(INICIO.getTime() + i * 7 * 86400000));
+      if (h >= ini && h <= addDias(ini, 6)) return i + 1;
+    }
+    return h < iso(INICIO) ? 1 : SEMANAS.length;
+  }
+
+  function preencherSelects() {
+    var opts = "";
+    SEMANAS.forEach(function (s, i) {
+      var ini = iso(new Date(INICIO.getTime() + i * 7 * 86400000));
+      opts += '<option value="' + (i + 1) + '">Semana ' + (i + 1) + " · " + s.titulo.split(" · ")[0] + " (" + fmt(ini) + ")</option>";
+    });
+    document.getElementById("sel-home").innerHTML = opts + '<option value="0">Temas extras</option>';
+    document.getElementById("sel-plan").innerHTML = '<option value="todas">Todas as semanas</option>' + opts;
+    document.getElementById("sel-home").value = semanaAtual();
+  }
+
+  function renderHoje() {
+    var hoje = hojeIso();
+    var dias = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+    document.getElementById("titulo-dia").textContent = "Hoje · " + dias[new Date().getDay()] + ", " + fmt(hoje);
+
+    var pend = [];
+    TODOS.forEach(function (t) {
+      var it = getItem(t.key);
+      if (!it.visto || !it.vistoEm) return;
+      INTERVALOS.forEach(function (n) {
+        var due = addDias(it.vistoEm, n);
+        if (!it.rev[String(n)] && due <= hoje) pend.push({ t: t, n: n, due: due, late: due < hoje });
+      });
+    });
+    pend.sort(function (a, b) { return a.due < b.due ? -1 : 1; });
+    var rv = document.getElementById("revisoes");
+    rv.innerHTML = "";
+    document.getElementById("sub-dia").textContent = pend.length
+      ? pend.length + " revisão(ões) para hoje ou atrasadas" : "Nenhuma revisão programada para hoje.";
+    pend.forEach(function (p) {
+      var div = document.createElement("div"); div.className = "item";
+      var cb = document.createElement("input"); cb.type = "checkbox";
+      cb.addEventListener("change", function () { getItem(p.t.key).rev[String(p.n)] = cb.checked; salvar(); rerender(); });
+      var txt = document.createElement("div"); txt.className = "txt";
+      txt.innerHTML = p.t.texto + ' <span class="muted">· revisão de ' + p.n + " dias</span>";
+      var tag = document.createElement("span"); tag.className = "tag" + (p.late ? " late" : "");
+      tag.textContent = p.late ? "atrasada · " + fmt(p.due) : "hoje";
+      div.appendChild(cb); div.appendChild(txt); div.appendChild(tag);
+      rv.appendChild(div);
+    });
+
+    var sem = +document.getElementById("sel-home").value;
+    var lista = document.getElementById("semana-home");
+    lista.innerHTML = "";
+    document.querySelector("#v-hoje .card:nth-child(2) h2").textContent = sem ? SEMANAS[sem - 1].titulo : "Temas extras";
+    var feitos = 0, total = 0;
+    TODOS.filter(function (t) { return t.semana === sem; }).forEach(function (t) {
+      total++;
+      var it = getItem(t.key); if (it.visto) feitos++;
+      lista.appendChild(linha(t, it));
+    });
+    document.getElementById("bar-home").style.width = total ? Math.round(feitos / total * 100) + "%" : "0";
+    document.getElementById("resumo-home").textContent = feitos + " de " + total + " temas vistos neste bloco";
+  }
+
+  function linha(t, it) {
+    var div = document.createElement("div"); div.className = "item";
+    var cbV = document.createElement("input"); cbV.type = "checkbox"; cbV.checked = it.visto; cbV.title = "Visto";
+    cbV.addEventListener("change", function () { marcarVisto(it, cbV.checked); rerender(); });
+    var cbE = document.createElement("input"); cbE.type = "checkbox"; cbE.checked = it.ex; cbE.title = "Exercícios feitos";
+    cbE.addEventListener("change", function () { it.ex = cbE.checked; salvar(); rerender(); });
+    var txt = document.createElement("div"); txt.className = "txt";
+    txt.innerHTML = t.texto + (it.visto ? ' <span class="muted">· visto em ' + fmt(it.vistoEm) + "</span>" : "");
+    var lbl = document.createElement("span"); lbl.className = "tag";
+    lbl.textContent = it.ex ? "exercícios ✓" : "exercícios pendentes";
+    div.appendChild(cbV); div.appendChild(txt); div.appendChild(cbE); div.appendChild(lbl);
+    return div;
+  }
+
+  function renderPlanilha() {
+    var sel = document.getElementById("sel-plan").value;
+    var tb = document.getElementById("tbody");
+    tb.innerHTML = "";
+    TODOS.filter(function (t) { return sel === "todas" || t.semana === +sel; }).forEach(function (t) {
+      var it = getItem(t.key);
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + (t.semana ? t.semana : "Extra") + "<small>" + fmt(t.inicio) + "</small></td><td>" + t.texto + "</td>";
+      var tdV = document.createElement("td"); tdV.className = "c";
+      var cbV = document.createElement("input"); cbV.type = "checkbox"; cbV.checked = it.visto;
+      cbV.addEventListener("change", function () { marcarVisto(it, cbV.checked); rerender(); });
+      tdV.appendChild(cbV); tr.appendChild(tdV);
+      var tdE = document.createElement("td"); tdE.className = "c";
+      var cbE = document.createElement("input"); cbE.type = "checkbox"; cbE.checked = it.ex;
+      cbE.addEventListener("change", function () { it.ex = cbE.checked; salvar(); });
+      tdE.appendChild(cbE); tr.appendChild(tdE);
+      INTERVALOS.forEach(function (n) {
+        var td = document.createElement("td"); td.className = "c";
+        var cb = document.createElement("input"); cb.type = "checkbox";
+        cb.checked = !!it.rev[String(n)]; cb.disabled = !it.visto;
+        cb.addEventListener("change", function () { it.rev[String(n)] = cb.checked; salvar(); });
+        td.appendChild(cb);
+        if (it.visto && it.vistoEm) { var s = document.createElement("small"); s.textContent = fmt(addDias(it.vistoEm, n)); td.appendChild(s); }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function rerender() { renderHoje(); renderPlanilha(); renderExtras(); renderQuestoes(); renderSimulados(); }
+
+  function renderExtras() {
+    var sel = document.getElementById("ex-sem");
+    aplicarFundo();
+    if (!sel.options.length) sel.innerHTML = document.getElementById("sel-plan").innerHTML.replace('<option value="todas">Todas as semanas</option>', "") + '<option value="extra">Semana extra (data escolhida)</option>';
+    var l = document.getElementById("ex-lista");
+    l.innerHTML = "";
+    if (!estado.extras.length) { l.innerHTML = '<div class="muted">Nenhum tema extra ainda.</div>'; return; }
+    estado.extras.forEach(function (x) {
+      var d = document.createElement("div"); d.className = "item";
+      var t = document.createElement("div"); t.className = "txt";
+      t.textContent = x.texto + " · " + (x.semana === "extra" ? "extra em " + fmt(x.data) : "semana " + x.semana);
+      var b = document.createElement("button"); b.textContent = "Excluir";
+      b.addEventListener("click", function () {
+        estado.extras = estado.extras.filter(function (e) { return e.id !== x.id; });
+        delete estado.itens["x" + x.id];
+        salvar(); buildTodos(); rerender();
+      });
+      d.appendChild(t); d.appendChild(b); l.appendChild(d);
+    });
+  }
+
+  function addExtra() {
+    var txt = document.getElementById("ex-txt").value.trim();
+    if (!txt) return;
+    var v = document.getElementById("ex-sem").value;
+    var sem = v === "extra" ? "extra" : +v;
+    var data = document.getElementById("ex-data").value;
+    if (sem === "extra" && !data) { alert("Escolha a data do tema extra."); return; }
+    estado.extras.push({ id: Date.now(), texto: txt, semana: sem, data: data });
+    document.getElementById("ex-txt").value = "";
+    salvar(); buildTodos(); rerender();
+  }
+
+  function renderQuestoes() {
+    if (!document.getElementById("q-data").value) document.getElementById("q-data").value = hojeIso();
+    var tq = 0, ta = 0;
+    estado.questoes.forEach(function (q) { tq += q.qtd; ta += q.ac; });
+    document.getElementById("q-tot").textContent = tq;
+    document.getElementById("q-ac-tot").textContent = ta;
+    document.getElementById("q-pct").textContent = tq ? Math.round(ta / tq * 100) + "%" : "0%";
+    var l = document.getElementById("q-lista"); l.innerHTML = "";
+    estado.questoes.slice().sort(function (a, b) { return a.data < b.data ? 1 : -1; }).forEach(function (q) {
+      var d = document.createElement("div"); d.className = "item";
+      var t = document.createElement("div"); t.className = "txt";
+      t.textContent = fmt(q.data) + " · " + q.qtd + " feitas · " + q.ac + " acertos (" + (q.qtd ? Math.round(q.ac / q.qtd * 100) : 0) + "%)";
+      var b = document.createElement("button"); b.textContent = "Excluir";
+      b.addEventListener("click", function () {
+        estado.questoes = estado.questoes.filter(function (x) { return x.id !== q.id; });
+        salvar(); renderQuestoes();
+      });
+      d.appendChild(t); d.appendChild(b); l.appendChild(d);
+    });
+  }
+
+  function addQuestao() {
+    var data = document.getElementById("q-data").value;
+    var qtd = parseInt(document.getElementById("q-qtd").value, 10);
+    var ac = parseInt(document.getElementById("q-ac").value, 10);
+    if (!data || isNaN(qtd) || isNaN(ac) || ac > qtd) { alert("Preencha data, feitas e acertos (acertos não podem passar do total)."); return; }
+    estado.questoes.push({ id: Date.now(), data: data, qtd: qtd, ac: ac });
+    document.getElementById("q-qtd").value = "";
+    document.getElementById("q-ac").value = "";
+    salvar(); renderQuestoes();
+  }
+
+  function renderSimulados() {
+    if (!document.getElementById("s-data").value) document.getElementById("s-data").value = hojeIso();
+    var l = document.getElementById("s-lista"); l.innerHTML = "";
+    var tq = 0, ta = 0;
+    estado.simulados.forEach(function (s) { tq += s.qtd; ta += s.ac; });
+    document.getElementById("s-n").textContent = estado.simulados.length;
+    document.getElementById("s-pct").textContent = tq ? Math.round(ta / tq * 100) + "%" : "0%";
+    if (!estado.simulados.length) { l.innerHTML = '<div class="muted">Nenhum simulado registrado ainda.</div>'; return; }
+    estado.simulados.slice().sort(function (a, b) { return a.data < b.data ? 1 : -1; }).forEach(function (s) {
+      var d = document.createElement("div"); d.className = "item";
+      var t = document.createElement("div"); t.className = "txt";
+      t.textContent = fmt(s.data) + " · " + s.prova + " · " + s.ac + "/" + s.qtd + " (" + (s.qtd ? Math.round(s.ac / s.qtd * 100) : 0) + "%)";
+      var b = document.createElement("button"); b.textContent = "Excluir";
+      b.addEventListener("click", function () {
+        estado.simulados = estado.simulados.filter(function (x) { return x.id !== s.id; });
+        salvar(); renderSimulados();
+      });
+      d.appendChild(t); d.appendChild(b); l.appendChild(d);
+    });
+  }
+
+  function addSimulado() {
+    var data = document.getElementById("s-data").value;
+    var prova = document.getElementById("s-prova").value;
+    if (prova === "OUTRAS PROVAS") prova = document.getElementById("s-outra").value.trim().toUpperCase() || "OUTRAS PROVAS";
+    var qtd = parseInt(document.getElementById("s-qtd").value, 10);
+    var ac = parseInt(document.getElementById("s-ac").value, 10);
+    if (!data || !prova || isNaN(qtd) || isNaN(ac) || ac > qtd) { alert("Preencha data, prova, total de questões e acertos (acertos não podem passar do total)."); return; }
+    estado.simulados.push({ id: Date.now(), data: data, prova: prova, qtd: qtd, ac: ac });
+    document.getElementById("s-outra").value = "";
+    document.getElementById("s-qtd").value = "";
+    document.getElementById("s-ac").value = "";
+    salvar(); renderSimulados();
+  }
+
+  var graficoProvas = null;
+  function renderGraficoProvas() {
+    var datas = {}, nomes = [];
+    estado.simulados.forEach(function (s) { datas[s.data] = true; if (nomes.indexOf(s.prova) < 0) nomes.push(s.prova); });
+    var labels = Object.keys(datas).sort();
+    var cores = ["#2563eb", "#16a34a", "#dc2626", "#f59e0b", "#7c3aed", "#0891b2", "#64748b"];
+    var datasets = nomes.map(function (nome, i) {
+      var pts = labels.map(function (d) {
+        var l = estado.simulados.filter(function (s) { return s.prova === nome && s.data === d; });
+        if (!l.length) return null;
+        var q = 0, a = 0; l.forEach(function (s) { q += s.qtd; a += s.ac; });
+        return q ? Math.round(a / q * 100) : null;
+      });
+      return { label: nome, data: pts, borderColor: cores[i % cores.length], backgroundColor: cores[i % cores.length], spanGaps: true, tension: 0.3 };
+    });
+    document.getElementById("grafico-provas-msg").textContent = estado.simulados.length ? "Porcentagem de acerto em cada prova ao longo do tempo." : "Registre simulados na aba Simulados para ver o gráfico.";
+    if (graficoProvas) graficoProvas.destroy();
+    graficoProvas = new Chart(document.getElementById("grafico-provas"), {
+      type: "line",
+      data: { labels: labels.map(fmt), datasets: datasets },
+      options: { responsive: true, scales: { y: { min: 0, max: 100, title: { display: true, text: "% de acerto" } } } }
+    });
+  }
+
+  var grafico = null;
+  function renderGrafico() {
+    var labels = [], vistos = [], questoes = [], pctAc = [];
+    SEMANAS.forEach(function (s, i) {
+      var ini = iso(new Date(INICIO.getTime() + i * 7 * 86400000));
+      var fim = addDias(ini, 6);
+      labels.push("S" + (i + 1));
+      vistos.push(TODOS.filter(function (t) { return t.semana === i + 1 && getItem(t.key).visto; }).length);
+      var q = 0, a = 0;
+      estado.questoes.forEach(function (r) { if (r.data >= ini && r.data <= fim) { q += r.qtd; a += r.ac; } });
+      questoes.push(q);
+      pctAc.push(q ? Math.round(a / q * 100) : null);
+    });
+    document.getElementById("grafico-msg").textContent = "Barras: temas vistos por semana. Linha verde: questões feitas. Linha vermelha: % de acerto.";
+    if (grafico) grafico.destroy();
+    grafico = new Chart(document.getElementById("grafico"), {
+      type: "bar",
+      data: { labels: labels, datasets: [
+        { label: "Temas vistos", data: vistos, backgroundColor: "#2563eb88", yAxisID: "y" },
+        { label: "Questões feitas", data: questoes, type: "line", borderColor: "#16a34a", backgroundColor: "#16a34a", yAxisID: "y1", tension: 0.3 },
+        { label: "% de acerto", data: pctAc, type: "line", borderColor: "#dc2626", borderDash: [4, 4], yAxisID: "y2", spanGaps: true }
+      ] },
+      options: { responsive: true, interaction: { mode: "index", intersect: false }, scales: {
+        y: { beginAtZero: true, title: { display: true, text: "temas" } },
+        y1: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "questões" } },
+        y2: { display: false, min: 0, max: 100 }
+      } }
+    });
+  }
+
+  document.querySelectorAll(".tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      var v = b.getAttribute("data-v");
+      var ids = { hoje: "v-hoje", planilha: "v-planilha", extras: "v-extras", evolucao: "v-evolucao", simulados: "v-simulados" };
+      Object.keys(ids).forEach(function (k) { document.getElementById(ids[k]).classList.toggle("hidden", k !== v); });
+      if (v === "evolucao") { renderGrafico(); renderGraficoProvas(); }
+    });
+  });
+  document.getElementById("sel-home").addEventListener("change", renderHoje);
+  document.getElementById("sel-plan").addEventListener("change", renderPlanilha);
+  document.getElementById("ex-add").addEventListener("click", addExtra);
+  document.getElementById("q-add").addEventListener("click", addQuestao);
+  document.getElementById("s-add").addEventListener("click", addSimulado);
+  document.getElementById("s-prova").addEventListener("change", function () {
+    document.getElementById("s-outra").style.display = this.value === "OUTRAS PROVAS" ? "" : "none";
+  });
+  document.getElementById("img-rm").addEventListener("click", function () { estado.fundo = null; salvar(); aplicarFundo(); });
+  document.getElementById("img-file").addEventListener("change", function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var esc = Math.min(1, 1400 / img.width);
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        estado.fundo = c.toDataURL("image/jpeg", 0.75);
+        salvar(); aplicarFundo();
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  });
+  function aplicarFundo() {
+    var b = document.body;
+    if (!estado.fundo) { b.style.backgroundImage = ""; return; }
+    var dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+    var cor = dark ? "rgba(17,20,24,.88)" : "rgba(246,247,249,.88)";
+    b.style.backgroundImage = "linear-gradient(" + cor + "," + cor + "), url(" + estado.fundo + ")";
+    b.style.backgroundSize = "cover";
+    b.style.backgroundAttachment = "fixed";
+  }
+
+  iniciar().catch(function (e) {
+    mostrarApp(false);
+    document.getElementById("l-msg").textContent = "Erro ao conectar: " + (e && e.message ? e.message : e);
+  });
+})();
+</script>
+</body>
+</html>
